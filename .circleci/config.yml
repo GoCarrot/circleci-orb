@@ -1,0 +1,35 @@
+version: 2.1
+
+orbs:
+  circleci-cli: circleci/circleci-cli@0.1.11
+
+commands:
+  # `latest` is 1.x, which reads CIRCLE_TOKEN instead of CIRCLECI_CLI_TOKEN. Same pin
+  # as tooling/buildomat-orb.
+  install-cli:
+    steps:
+      - circleci-cli/install:
+          version: v0.1.33494
+
+jobs:
+  # Validates the orb, lints the scripts and runs the script tests. Publishes nothing, so
+  # it can't change what teak/sdk-utils consumers get.
+  test:
+    docker:
+      - image: cimg/ruby:3.4.12
+    steps:
+      - checkout
+      - install-cli
+      - run:
+          name: Install shellcheck
+          command: |
+            sudo apt-get update
+            sudo apt-get install -y shellcheck
+      - run:
+          name: Run test suite
+          command: rake test
+
+workflows:
+  ci:
+    jobs:
+      - test
