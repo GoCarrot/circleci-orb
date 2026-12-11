@@ -1,10 +1,14 @@
 #!/bin/bash
 set -euo pipefail
 
-# script/ci-promote <patch|minor|major> — the CI `promote` job's body, run
+# script/ci-promote <patch|minor|major> <version> — the CI `promote` job's body, run
 # after the hold is approved. Promotes the dev:<sha> orb that this pipeline's
 # `publish` job pushed, via `rake promote:<bump>[<sha>]`. script/ci-promote-gate
-# chose the bump.
+# chose the bump and the version it announced at the hold.
+#
+# Refuses unless that version is still the one the bump would publish. Two promotes can
+# wait at once, both announced as 1.0.4; approving the second after the first has shipped
+# would publish older code as 1.0.5, and a promote can't be undone.
 
 : "${CIRCLE_SHA1:?CIRCLE_SHA1 is not set; refusing to guess which dev label to promote}"
 
@@ -12,9 +16,21 @@ bump="${1:-}"
 case "$bump" in
   patch | minor | major) ;;
   *)
-    echo "usage: script/ci-promote <patch|minor|major> (got '${bump}')" >&2
+    echo "usage: script/ci-promote <patch|minor|major> <version> (got '${bump}')" >&2
     exit 1
     ;;
 esac
+
+expected="${2:-}"
+if [ -z "$expected" ]; then
+  echo "usage: script/ci-promote <patch|minor|major> <version> (no version given)" >&2
+  exit 1
+fi
+
+actual="$(rake --silent "promote:preflight[${bump}]")"
+if [ "$expected" != "$actual" ]; then
+  echo "This promote was approved as ${expected}, but a ${bump} would now publish ${actual}. Another release shipped since; nothing promoted." >&2
+  exit 1
+fi
 
 exec rake "promote:${bump}[${CIRCLE_SHA1}]"

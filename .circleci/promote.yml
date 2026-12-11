@@ -68,7 +68,7 @@ jobs:
           token: CIRCLE_API_TOKEN
       - run:
           name: Promote dev:<sha>
-          command: script/ci-promote << pipeline.parameters.bump >>
+          command: script/ci-promote << pipeline.parameters.bump >> << pipeline.parameters.orb-version >>
 
 workflows:
   promote:

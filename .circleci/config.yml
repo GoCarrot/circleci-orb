@@ -1,7 +1,6 @@
 version: 2.1
 
-# Setup workflow: see script/ci-promote-gate and promote.yml. Modelled on
-# tooling/buildomat-orb's .circleci.
+# Setup workflow: see script/ci-promote-gate and promote.yml.
 setup: true
 
 orbs:
@@ -26,7 +25,6 @@ commands:
           token: CIRCLE_API_TOKEN
 
 jobs:
-  # Validates the orb, lints the scripts and runs the tests. Publishes nothing.
   test:
     docker:
       - image: cimg/ruby:3.4.12
@@ -78,7 +76,7 @@ jobs:
           configuration_path: .circleci/promote.yml
           parameters: /tmp/promote-params.json
 
-# Only master publishes, so the CircleCI context (and its API token) never runs on a branch.
+# Keep CircleCI-context jobs on master: that context's token can promote to production.
 workflows:
   ci:
     jobs:

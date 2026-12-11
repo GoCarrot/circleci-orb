@@ -23,7 +23,7 @@ Who a promote reaches depends on the bump. Consumers pin `@1`, `@1.0` or `@0.7.0
 
 These are required for the pipeline to run. Nothing here is checked by the repo:
 
-* `publish`, `gate` and `promote` run in the `CircleCI` context, whose `CIRCLE_API_TOKEN` must be allowed to publish `teak/sdk-utils`. Only `master` jobs get this context.
+* `publish`, `gate` and `promote` run in the `CircleCI` context, whose `CIRCLE_API_TOKEN` must be allowed to publish `teak/sdk-utils`. Only `master` jobs use this context.
 * `notify` runs in the `Slack` context.
 * The project must allow dynamic config.
 
