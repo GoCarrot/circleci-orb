@@ -26,14 +26,15 @@ end
 
 desc 'Run shellcheck on all scripts'
 task :shellcheck do
-  # Errors only, and not SC2096 (every script's `#!/bin/bash -eo pipefail` shebang): the
-  # existing scripts have warnings we haven't fixed, and fixing them changes what consumers run.
+  # Errors only, minus SC2096 (multi-arg shebangs): fixing the old scripts' findings would
+  # change what consumers run.
   sh "shellcheck -S error -s bash -e SC2096 src/scripts/*", verbose: false
 end
 
 desc 'Run script tests'
 task :script_tests do
-  Dir['test/*_test.sh'].sort.each { |t| sh t, verbose: false }
+  # Through bash, not exec: Linux passes a `#!/bin/bash -eo pipefail` shebang's args as one.
+  Dir['test/*_test.sh'].sort.each { |t| sh 'bash', '-eo', 'pipefail', t, verbose: false }
 end
 
 desc 'Validate the orb, lint the scripts and run the script tests'
