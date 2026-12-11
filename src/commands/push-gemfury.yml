@@ -1,7 +1,7 @@
 description: |
-  Upload a built gem to Gemfury. Reads the push URL, which carries the token, from the
+  Upload a package (such as a built gem) to Gemfury. Reads the push URL, which carries the token, from the
   GEMFURY_PUSH_ENDPOINT environment variable (set it on the project or in a context). A
-  failed upload fails the step.
+  failed upload, including a redirect, fails the step.
 
 parameters:
   package:

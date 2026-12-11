@@ -27,7 +27,7 @@ assert() {
   fi
 }
 
-# POST /ok -> 200 and the request body saved to upload.bin; any other POST -> 500.
+# POST /ok -> 200 and the request body saved to upload.bin; /redirect -> 302; any other POST -> 500.
 # Every request is appended to requests.log.
 cat > "$root/server.py" <<'PY'
 import http.server, sys
@@ -39,7 +39,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         with open(f"{root}/requests.log", "a") as log:
             log.write(f"POST {self.path}\n")
-        if self.path == "/ok":
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/ok")
+            self.end_headers()
+        elif self.path == "/ok":
             with open(f"{root}/upload.bin", "wb") as out:
                 out.write(body)
             self.send_response(200)
@@ -76,6 +80,11 @@ push "$root/release.gem" "http://127.0.0.1:$port/fail" > "$root/out" || status=$
 # POST, so a missing endpoint (curl exit 3) can't pass.
 assert "a 500 from the server fails the step with curl's HTTP error (exit 22)" \
   "$([ "$status" -eq 22 ] && grep -q 'POST /fail' "$root/requests.log" && echo 1 || echo 0)"
+
+status=0
+push "$root/release.gem" "http://127.0.0.1:$port/redirect" > "$root/out" || status=$?
+assert "a 302 fails the step, since nothing was uploaded" \
+  "$([ "$status" -ne 0 ] && grep -q 'HTTP 302' "$root/out" && echo 1 || echo 0)"
 
 status=0
 push "$root/release.gem" "http://127.0.0.1:$port/ok" > "$root/out" || status=$?

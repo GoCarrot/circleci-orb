@@ -41,7 +41,7 @@ task :shellcheck do
   # Errors only, minus SC2096 (multi-arg shebangs): fixing the old scripts' findings would
   # change what consumers run.
   sh "shellcheck -S error -s bash -e SC2096 src/scripts/*", verbose: false
-  # Scripts added since the ones above are held to full severity.
+  # Full severity for scripts with no old findings; add new ones here.
   sh 'shellcheck', 'src/scripts/push_gemfury.sh', 'test/push_gemfury_test.sh', verbose: false
   # script/worktree links into teak-hq, so it dangles in a standalone clone (CI).
   scripts = Dir['script/*'].reject { |f| File.symlink?(f) }
