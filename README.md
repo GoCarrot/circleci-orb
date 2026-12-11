@@ -12,7 +12,7 @@ CI publishes, as a setup workflow (dynamic config). Every push runs `test`. On `
 
 * `publish` pushes the commit to `teak/sdk-utils@dev:<sha>` and `dev:alpha`.
 * `gate` reads the commit **subject** (not the body) for `Promote to: patch|minor|major`. No marker: the workflow ends green, with no hold. An unknown value (`Promote to: 1.2.0`) fails. A valid bump continues into `.circleci/promote.yml`.
-* In `promote.yml`, `notify` posts to Slack alongside `hold`, a manual approval job in CircleCI. Someone approves `hold` in CircleCI, and the Slack notice links to it. Nothing waits on `notify`, so a Slack failure can't block approval.
+* In `promote.yml`, `notify` posts to Slack alongside `hold`, a manual approval job in CircleCI. Someone approves `hold` in CircleCI, and the Slack notice links to it. Nothing requires `notify`, and `promote` requires only `hold`.
 * `promote` runs once `hold` is approved: `rake promote:<bump>[<sha>]`, promoting that commit's `dev:<sha>`.
 
 A default "Merge pull request #N" commit never carries the marker. To ask for a promote, edit the merge-commit title to `Promote to: patch`, squash-merge with that as the PR title, or push a commit to `master` with that subject. Setup workflows can't be rerun, so a red `gate` is fixed forward with a new commit.
