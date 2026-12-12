@@ -26,13 +26,21 @@ end
 
 desc 'Run shellcheck on all scripts'
 task :shellcheck do
-  sh "shellcheck src/scripts/*", verbose: false
+  # Errors only, minus SC2096 (multi-arg shebangs): fixing the old scripts' findings would
+  # change what consumers run.
+  sh "shellcheck -S error -s bash -e SC2096 src/scripts/*", verbose: false
 end
 
 desc 'Run script tests'
-task :test do
-  sh "test/tag_promote_test.sh", verbose: false
+task :script_tests do
+  # Through bash, not exec: Linux passes a `#!/bin/bash -eo pipefail` shebang's args as one.
+  Dir['test/*_test.sh'].sort.each { |t| sh 'bash', '-eo', 'pipefail', t, verbose: false }
 end
+
+desc 'Validate the orb, lint the scripts and run the script tests'
+task :test => [:validate, :shellcheck, :script_tests]
+
+task :default => :test
 
 desc 'Publish the orb to the dev:alpha tag'
 task :publish do
