@@ -16,6 +16,11 @@ parameters:
     description: Command to execute if no tag is created
     default: ":"
 
+  tag_prefix:
+    type: string
+    description: Put in front of the version to name the tag, e.g. "v"
+    default: ""
+
 steps:
   - when:
       condition: << parameters.fingerprint >>
@@ -28,4 +33,5 @@ steps:
       environment:
         ON_TAG: << parameters.on_tag >>
         ON_SKIP: << parameters.on_skip >>
+        TAG_PREFIX: "<< parameters.tag_prefix >>"
       command: << include(scripts/tag_promote.sh) >>

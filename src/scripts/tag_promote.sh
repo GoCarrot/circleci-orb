@@ -11,7 +11,8 @@ Main() {
   PVERSION="$(ParsePromoteVersion)"
 
   if [ -n "$PVERSION" ]; then
-    git tag -a "$PVERSION" -m "Promoted by CI"
+    # Stripped first, so "Promote to: v1.2.3" with prefix "v" doesn't tag vv1.2.3.
+    git tag -a "${TAG_PREFIX}${PVERSION#"$TAG_PREFIX"}" -m "Promoted by CI"
     git push --tags
     eval "$ON_TAG"
   else

@@ -48,6 +48,38 @@ actual="$(cd "$dir" && ON_SKIP=':' ON_TAG=':' bash -eo pipefail -c "$(cat "$scri
 assert_eq "script body runs when executed as a command string" "No tag needed" "$actual"
 rm -rf "$dir"
 
+# The whole step, run as CircleCI runs it, against a bare remote standing in for origin.
+# promote PREFIX SUBJECT [reject] -- sets status and tags (the remote's tags).
+promote() {
+  local prefix="$1" subject="$2" reject="${3:-}" remote clone
+  remote="$(mktemp -d)"
+  git -C "$remote" init -q --bare
+  if [ -n "$reject" ]; then
+    printf '#!/bin/sh\nexit 1\n' > "$remote/hooks/pre-receive"
+    chmod +x "$remote/hooks/pre-receive"
+  fi
+  clone="$(printf '%s\n' "$subject" | commit_repo)"
+  git -C "$clone" remote add origin "$remote"
+  git -C "$clone" config push.default current
+  git -C "$clone" config remote.pushDefault origin
+  status=0
+  (cd "$clone" && TAG_PREFIX="$prefix" ON_SKIP=':' ON_TAG=':' bash -eo pipefail -c "$(cat "$script")") >/dev/null 2>&1 || status=$?
+  tags="$(git -C "$remote" tag -l)"
+  rm -rf "$remote" "$clone"
+}
+
+promote "" 'Promote to: 4.3.17'
+assert_eq "no prefix tags the bare version" "0 4.3.17" "$status $tags"
+
+promote v 'Promote to: 4.3.17'
+assert_eq "prefix goes on the tag" "0 v4.3.17" "$status $tags"
+
+promote v 'Promote to: v4.3.17'
+assert_eq "a version that already has the prefix is not doubled" "0 v4.3.17" "$status $tags"
+
+promote v 'Promote to: 4.3.17' reject
+assert_eq "a refused tag push fails the step" "failed, no tag" "$([ "$status" -ne 0 ] && echo failed || echo passed), ${tags:-no tag}"
+
 if [ "$failures" -gt 0 ]; then
   echo "$failures failure(s)"
   exit 1
