@@ -60,8 +60,6 @@ promote() {
   fi
   clone="$(printf '%s\n' "$subject" | commit_repo)"
   git -C "$clone" remote add origin "$remote"
-  git -C "$clone" config push.default current
-  git -C "$clone" config remote.pushDefault origin
   status=0
   (cd "$clone" && TAG_PREFIX="$prefix" ON_SKIP=':' ON_TAG=':' bash -eo pipefail -c "$(cat "$script")") >/dev/null 2>&1 || status=$?
   tags="$(git -C "$remote" tag -l)"
